@@ -62,9 +62,6 @@
     <script>
       // Keep-alive: page khula hua hai to preview ko jaag rakhte hain
       setInterval(() => { fetch('/health').catch(() => {}); }, 8000);
-      if (window.EventSource) {
-        try { new EventSource('/events'); } catch (e) {}
-      }
     </script>
     <script src="bookmarklet.js"></script>
     <script>

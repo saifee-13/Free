@@ -36,21 +36,7 @@ http.createServer((req, res) => {
     return res.end(JSON.stringify({ ok: true, service: 'image-pdf-demo' }));
   }
 
-  // Server-sent events: page khuli hui rehte huye preview ko "jaag" rakhta hai
-  if (p === '/events') {
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache',
-      Connection: 'keep-alive',
-      'X-Accel-Buffering': 'no',
-    });
-    res.write('data: {"ok":true}\n\n');
-    const timer = setInterval(() => {
-      try { res.write('data: {"ok":true}\n\n'); } catch (e) { /* ignore */ }
-    }, 12000);
-    req.on('close', () => clearInterval(timer));
-    return; // connection khuli rehti hai
-  }
+
 
   const safe = path.normalize(p).replace(/^(\.\.[/\\])+/, '');
   const file = path.join(ROOT, safe);
