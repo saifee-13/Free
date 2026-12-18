@@ -1,0 +1,7 @@
+# HTTP Injector — SSH Settings (example / placeholder)
+# In values ko apne SSH provider se mili asli values se replace karein.
+
+Host:       your-ssh-host.com        # ya IP address
+Port:       22                       # SSH port
+Username:   your-username
+Password:   your-password

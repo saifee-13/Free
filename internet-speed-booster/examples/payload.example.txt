@@ -1,0 +1,9 @@
+# HTTP Injector — Payload example (placeholder)
+# Apne provider ki recommended payload par follow karein.
+# Neeche ek aam example hai — Host/URL ko apne hisaab se edit karein.
+
+CONNECT your-host.com:443 HTTP/1.1
+Host: your-host.com
+Proxy-Connection: Keep-Alive
+
+# Note: Request Method (CONNECT / GET / POST) aur Host apni network ke mutabiq set karein.
