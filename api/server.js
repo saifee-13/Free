@@ -152,3 +152,9 @@ server.listen(PORT, HOST, () => {
   console.log('PDF Finder API chal raha hai: http://' + HOST + ':' + PORT);
   console.log('Test: curl "http://localhost:' + PORT + '/pdfs?url=https://example.com"');
 });
+
+// Keep-alive: preview/sandbox ko "asleep" hone se bachane ke liye
+setInterval(() => {
+  const req = http.get({ host: '127.0.0.1', port: PORT, path: '/health' }, (r) => r.resume());
+  req.on('error', () => { /* ignore */ });
+}, 15000);
