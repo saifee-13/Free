@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Image & PDF Click Downloader",
   "short_name": "Image Downloader",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Kisi bhi image par click karein aur wo download ho jaye. Saath hi page par chhupe (hidden) PDF files bhi dhoondh kar download karein. Click any image to download it, and find/download hidden PDFs on a page.",
   "permissions": ["downloads", "contextMenus", "storage", "notifications", "activeTab"],
   "host_permissions": ["<all_urls>"],
@@ -30,5 +30,11 @@
       "all_frames": true,
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "commands": {
+    "download-all-pdfs": {
+      "suggested_key": { "default": "Alt+Shift+P", "mac": "Alt+Shift+P" },
+      "description": "Is page par sabhi PDFs download karein (Download all PDFs on this page)"
+    }
+  }
 }

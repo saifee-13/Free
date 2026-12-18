@@ -2,6 +2,7 @@
 // Har webpage par chalta hai:
 //   1) image par click = download, aur hover par download button
 //   2) page par chhupe (hidden) ya visible PDF files dhoondhna
+//   3) page par mojood images ki list
 'use strict';
 
 (function () {
@@ -148,14 +149,14 @@
     return null;
   }
 
-  function filenameFromUrl(url) {
+  function filenameFromUrl(url, fallbackExt) {
     if (!url) return 'file';
     if (/^data:/i.test(url)) return 'file-' + Date.now();
     try {
       const u = new URL(url);
       const last = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '');
       if (last && /\.[a-z0-9]{2,5}$/i.test(last)) return last;
-      if (last) return last + '.jpg';
+      if (last) return last + '.' + (fallbackExt || 'jpg');
     } catch (e) { /* ignore */ }
     return 'file-' + Date.now();
   }
@@ -190,7 +191,7 @@
   }, true);
 
   // ---------------------------------------------------------------
-  // PDF dhoondhna (hidden / visible dono)
+  // Hidden / visible detection
   // ---------------------------------------------------------------
   function isHidden(el) {
     if (!el) return true;
@@ -205,12 +206,14 @@
     try { r = el.getBoundingClientRect(); } catch (e) { /* ignore */ }
     if (r) {
       if (r.width === 0 && r.height === 0) return true;
-      // aam taur par "hidden" elements ko door (off-screen) rakha jata hai
       if (r.left < -1000 || r.top < -1000 || r.right < -1000 || r.bottom < -1000) return true;
     }
     return false;
   }
 
+  // ---------------------------------------------------------------
+  // PDF dhoondhna
+  // ---------------------------------------------------------------
   function looksLikePdf(url) {
     if (!url) return false;
     return /\.pdf(\?|#|$)/i.test(url) || /application\/pdf/i.test(url);
@@ -229,17 +232,17 @@
       seen.add(url);
       results.push({
         url,
-        filename: filenameFromUrl(url),
+        filename: filenameFromUrl(url, 'pdf'),
         hidden: isHidden(el),
         kind,
       });
     };
 
-    // DOM se: links, embeds, iframes, objects
     document.querySelectorAll('a[href]').forEach((a) => add(a.href, a, 'link'));
     document.querySelectorAll('a[type]').forEach((a) => {
       if (/pdf/i.test(a.getAttribute('type') || '')) add(a.href, a, 'link');
     });
+    document.querySelectorAll('area[href]').forEach((a) => add(a.href, a, 'link'));
     document.querySelectorAll('embed[src]').forEach((e) => add(e.src, e, 'embed'));
     document.querySelectorAll('iframe[src]').forEach((e) => add(e.src, e, 'iframe'));
     document.querySelectorAll('object[data]').forEach((e) => add(e.getAttribute('data'), e, 'object'));
@@ -256,8 +259,37 @@
     return results;
   }
 
+  // ---------------------------------------------------------------
+  // Images ki list
+  // ---------------------------------------------------------------
+  function findImages() {
+    const results = [];
+    const seen = new Set();
+    document.querySelectorAll('img').forEach((img) => {
+      const url = resolveImageUrl(img);
+      if (!url || seen.has(url)) return;
+      seen.add(url);
+      const r = img.getBoundingClientRect();
+      results.push({
+        url,
+        filename: filenameFromUrl(url),
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+        naturalWidth: img.naturalWidth || 0,
+        naturalHeight: img.naturalHeight || 0,
+        hidden: isHidden(img),
+      });
+    });
+    return results;
+  }
+
+  // ---------------------------------------------------------------
+  // Messages
+  // ---------------------------------------------------------------
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (msg && msg.action === 'find-pdfs') {
+    if (!msg) return false;
+
+    if (msg.action === 'find-pdfs') {
       try {
         sendResponse({ ok: true, pdfs: findPdfLinks() });
       } catch (e) {
@@ -265,6 +297,25 @@
       }
       return true;
     }
+
+    if (msg.action === 'find-images') {
+      try {
+        sendResponse({ ok: true, images: findImages() });
+      } catch (e) {
+        sendResponse({ ok: false, error: String((e && e.message) || e), images: [] });
+      }
+      return true;
+    }
+
+    if (msg.action === 'find-all') {
+      try {
+        sendResponse({ ok: true, images: findImages(), pdfs: findPdfLinks() });
+      } catch (e) {
+        sendResponse({ ok: false, error: String((e && e.message) || e), images: [], pdfs: [] });
+      }
+      return true;
+    }
+
     return false;
   });
 })();

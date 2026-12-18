@@ -2,51 +2,55 @@
 <html lang="ur">
   <head>
     <meta charset="utf-8" />
-    <title>Image &amp; PDF Click Downloader</title>
+    <title>Image &amp; PDF Downloader</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <h1>Image &amp; PDF Downloader</h1>
-    <p class="hint">Kisi bhi image par click karein — download ho jayegi.</p>
 
-    <label class="row">
-      <input type="checkbox" id="clickDownload" />
-      <span>Image par click se download <small>(click to download)</small></span>
-    </label>
+    <div class="section">
+      <div class="section-head">
+        <h2>🖼️ Images <span id="imgCount" class="count">0</span></h2>
+        <div class="btns">
+          <button id="downloadSelectedImages" type="button" disabled>Selected</button>
+          <button id="downloadAllImages" type="button" disabled>Sab download</button>
+        </div>
+      </div>
+      <input id="imageFilter" class="filter" type="text" placeholder="Filter…" />
+      <div id="imageList" class="list"><div class="empty">Dhoondha ja raha hai…</div></div>
+    </div>
 
-    <label class="row">
-      <input type="checkbox" id="hoverButton" />
-      <span>Hover par download button <small>(show hover button)</small></span>
-    </label>
-
-    <label class="row">
-      <input type="checkbox" id="showNotification" />
-      <span>Download notification <small>(show notification)</small></span>
-    </label>
-
-    <label class="row select-row">
-      <span>Same naam ki file ho toh</span>
-      <select id="conflictAction">
-        <option value="uniquify">Naya naam do (uniquify)</option>
-        <option value="overwrite">Purani file overwrite karo</option>
-        <option value="prompt">Poocho (prompt)</option>
-      </select>
-    </label>
+    <div class="section">
+      <div class="section-head">
+        <h2>📄 PDFs <span id="pdfCount" class="count">0</span></h2>
+        <div class="btns">
+          <button id="downloadSelectedPdfs" type="button" disabled>Selected</button>
+          <button id="downloadAllPdfs" type="button" disabled>Sab download</button>
+        </div>
+      </div>
+      <input id="pdfFilter" class="filter" type="text" placeholder="Filter…" />
+      <div id="pdfList" class="list"><div class="empty">Dhoondha ja raha hai…</div></div>
+    </div>
 
     <hr />
 
-    <h2>📄 PDF files</h2>
-    <p class="hint">Page par chhupe (hidden) ya visible PDF files dhoondhein.</p>
-    <div class="pdf-actions">
-      <button id="findPdfs" type="button">Is page par PDFs dhoondho</button>
-      <button id="downloadAllPdfs" type="button" disabled>Sab download karein</button>
+    <div class="settings">
+      <label class="row"><input type="checkbox" id="clickDownload" /><span>Image par click se download</span></label>
+      <label class="row"><input type="checkbox" id="hoverButton" /><span>Hover par download button</span></label>
+      <label class="row"><input type="checkbox" id="showNotification" /><span>Download notification</span></label>
+      <label class="row select-row"><span>Same naam ki file</span>
+        <select id="conflictAction">
+          <option value="uniquify">Naya naam do</option>
+          <option value="overwrite">Overwrite karo</option>
+          <option value="prompt">Poocho</option>
+        </select>
+      </label>
+      <label class="row select-row"><span>Download folder</span>
+        <input id="downloadFolder" type="text" placeholder="ImageDownloader" />
+      </label>
     </div>
-    <div id="pdfList" class="pdf-list"></div>
 
-    <p class="note">
-      Right-click → <strong>Download this image</strong> aur
-      <strong>Download all PDFs on this page</strong> bhi available hai.
-    </p>
+    <p class="note">Shortcut: <strong>Alt+Shift+P</strong> = sabhi PDFs download.</p>
 
     <script src="popup.js"></script>
   </body>

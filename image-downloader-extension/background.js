@@ -6,6 +6,7 @@ const DEFAULTS = {
   hoverButton: true,
   showNotification: true,
   conflictAction: 'uniquify',
+  downloadFolder: '',
 };
 
 let settings = { ...DEFAULTS };
@@ -41,7 +42,20 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 loadSettings();
 
+// ---------------------------------------------------------------
+// Page se data lo (images + pdfs)
+// ---------------------------------------------------------------
+async function getTabData(tabId) {
+  try {
+    return await chrome.tabs.sendMessage(tabId, { action: 'find-all' });
+  } catch (e) {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------
 // Context menus
+// ---------------------------------------------------------------
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'icd-download-image') {
     if (!info.srcUrl) return;
@@ -51,23 +65,51 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 
   if (info.menuItemId === 'icd-download-all-pdfs') {
     if (!tab || !tab.id) return;
-    chrome.tabs.sendMessage(tab.id, { action: 'find-pdfs' }, (res) => {
-      if (chrome.runtime.lastError) {
-        notify('PDFs nahi mile', chrome.runtime.lastError.message);
-        return;
-      }
-      const pdfs = (res && res.pdfs) || [];
-      if (!pdfs.length) {
-        notify('Koi PDF nahi mili', 'Is page par koi PDF file nahi hai.');
-        return;
-      }
-      pdfs.forEach((p) => startDownload(p.url, p.filename, tab.url));
-      notify('PDFs download ho rahe hain', pdfs.length + ' file(s) shuru ki gayi.');
-    });
+    handleDownloadAllPdfs(tab);
   }
 });
 
-// Messages coming from the content script / popup
+// ---------------------------------------------------------------
+// Keyboard shortcut
+// ---------------------------------------------------------------
+chrome.commands.onCommand.addListener((command) => {
+  if (command !== 'download-all-pdfs') return;
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const tab = tabs && tabs[0];
+    if (tab && tab.id) handleDownloadAllPdfs(tab);
+  });
+});
+
+function handleDownloadAllPdfs(tab) {
+  getTabData(tab.id).then((res) => {
+    const pdfs = (res && res.pdfs) || [];
+    if (!pdfs.length) {
+      notify('Koi PDF nahi mili', 'Is page par koi PDF file nahi hai.');
+      return;
+    }
+    pdfs.forEach((p) => startDownload(p.url, p.filename, tab.url));
+    notify('PDFs download ho rahe hain', pdfs.length + ' file(s) shuru ki gayi.');
+  });
+}
+
+// ---------------------------------------------------------------
+// Toolbar badge (images + pdfs ki tedad)
+// ---------------------------------------------------------------
+async function updateBadge(tabId) {
+  const res = await getTabData(tabId);
+  const n = res ? (((res.images) || []).length + ((res.pdfs) || []).length) : 0;
+  chrome.action.setBadgeBackgroundColor({ color: '#1a73e8' });
+  chrome.action.setBadgeText({ tabId, text: n ? String(n) : '' });
+}
+
+chrome.tabs.onUpdated.addListener((tabId, info) => {
+  if (info.status === 'complete') updateBadge(tabId);
+});
+chrome.tabs.onActivated.addListener((info) => updateBadge(info.tabId));
+
+// ---------------------------------------------------------------
+// Messages (content script / popup)
+// ---------------------------------------------------------------
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.action !== 'download') return undefined;
   if (!msg.url) return undefined;
@@ -79,9 +121,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 function startDownload(url, filename, pageUrl) {
+  const safe = sanitizeFilename(filename);
+  const withFolder = settings.downloadFolder
+    ? settings.downloadFolder.replace(/[\\/]+$/, '') + '/' + safe
+    : safe;
+
   const base = {
     url,
-    filename: sanitizeFilename(filename),
+    filename: withFolder,
     conflictAction: settings.conflictAction || 'uniquify',
     saveAs: false,
   };
@@ -93,7 +140,7 @@ function startDownload(url, filename, pageUrl) {
     withHeaders.headers = [{ name: 'Referer', value: pageUrl }];
   }
 
-  tryDownload(withHeaders, base, filename);
+  tryDownload(withHeaders, base, safe);
 }
 
 function tryDownload(options, fallback, filename) {

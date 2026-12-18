@@ -1,0 +1,13 @@
+{
+  "name": "pdf-finder-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kisi bhi webpage se PDF links nikal kar JSON API deta hai (image & PDF downloader extension ka companion)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=14"
+  }
+}

@@ -6,6 +6,7 @@ const DEFAULTS = {
   hoverButton: true,
   showNotification: true,
   conflictAction: 'uniquify',
+  downloadFolder: '',
 };
 
 const els = {
@@ -13,15 +14,33 @@ const els = {
   hoverButton: document.getElementById('hoverButton'),
   showNotification: document.getElementById('showNotification'),
   conflictAction: document.getElementById('conflictAction'),
+  downloadFolder: document.getElementById('downloadFolder'),
+  imgCount: document.getElementById('imgCount'),
+  pdfCount: document.getElementById('pdfCount'),
+  imageFilter: document.getElementById('imageFilter'),
+  pdfFilter: document.getElementById('pdfFilter'),
+  imageList: document.getElementById('imageList'),
+  pdfList: document.getElementById('pdfList'),
+  downloadSelectedImages: document.getElementById('downloadSelectedImages'),
+  downloadAllImages: document.getElementById('downloadAllImages'),
+  downloadSelectedPdfs: document.getElementById('downloadSelectedPdfs'),
+  downloadAllPdfs: document.getElementById('downloadAllPdfs'),
 };
 
-// Saved settings load karein
+let currentTabUrl = '';
+let images = [];
+let pdfs = [];
+
+// ---------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------
 chrome.storage.sync.get(DEFAULTS).then((saved) => {
   const s = { ...DEFAULTS, ...saved };
   els.clickDownload.checked = !!s.clickDownload;
   els.hoverButton.checked = !!s.hoverButton;
   els.showNotification.checked = !!s.showNotification;
   els.conflictAction.value = s.conflictAction || 'uniquify';
+  els.downloadFolder.value = s.downloadFolder || '';
 });
 
 els.clickDownload.addEventListener('change', () =>
@@ -36,97 +55,189 @@ els.showNotification.addEventListener('change', () =>
 els.conflictAction.addEventListener('change', () =>
   chrome.storage.sync.set({ conflictAction: els.conflictAction.value })
 );
+els.downloadFolder.addEventListener('change', () =>
+  chrome.storage.sync.set({ downloadFolder: els.downloadFolder.value })
+);
 
 // ---------------------------------------------------------------
-// PDF dhoondhna
+// Page scan
 // ---------------------------------------------------------------
-const findPdfsBtn = document.getElementById('findPdfs');
-const downloadAllBtn = document.getElementById('downloadAllPdfs');
-const pdfList = document.getElementById('pdfList');
-
-let currentPdfs = [];
-let currentTabUrl = '';
-
-findPdfsBtn.addEventListener('click', async () => {
-  pdfList.innerHTML = '<div class="pdf-empty">Dhoondha ja raha hai…</div>';
-  downloadAllBtn.disabled = true;
-  currentPdfs = [];
-
+async function scan() {
   let tab;
   try {
     [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   } catch (e) { /* ignore */ }
 
   if (!tab || !tab.id) {
-    pdfList.innerHTML = '<div class="pdf-empty">Tab nahi mila.</div>';
+    els.imageList.innerHTML = '<div class="empty">Tab nahi mila.</div>';
+    els.pdfList.innerHTML = '<div class="empty">Tab nahi mila.</div>';
     return;
   }
 
   currentTabUrl = tab.url || '';
 
+  let res;
   try {
-    const res = await chrome.tabs.sendMessage(tab.id, { action: 'find-pdfs' });
-    currentPdfs = (res && res.pdfs) || [];
+    res = await chrome.tabs.sendMessage(tab.id, { action: 'find-all' });
   } catch (e) {
-    pdfList.innerHTML =
-      '<div class="pdf-empty">Is page par content script nahi chal saka (masalan chrome:// page).</div>';
+    const msg = '<div class="empty">Is page par content script nahi chal saka (masalan chrome:// page).</div>';
+    els.imageList.innerHTML = msg;
+    els.pdfList.innerHTML = msg;
     return;
   }
 
+  images = (res && res.images) || [];
+  pdfs = (res && res.pdfs) || [];
+  renderImages();
   renderPdfs();
-});
-
-function renderPdfs() {
-  if (!currentPdfs.length) {
-    pdfList.innerHTML = '<div class="pdf-empty">Koi PDF nahi mili.</div>';
-    return;
-  }
-
-  downloadAllBtn.disabled = false;
-  pdfList.innerHTML = '';
-
-  currentPdfs.forEach((p) => {
-    const row = document.createElement('div');
-    row.className = 'pdf-item';
-
-    const name = document.createElement('div');
-    name.className = 'pdf-name';
-    name.textContent = p.filename;
-
-    if (p.hidden) {
-      const badge = document.createElement('span');
-      badge.className = 'pdf-badge';
-      badge.textContent = 'hidden';
-      name.appendChild(badge);
-    }
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'pdf-download';
-    btn.textContent = 'Download';
-    btn.addEventListener('click', () => {
-      chrome.runtime.sendMessage({
-        action: 'download',
-        url: p.url,
-        filename: p.filename,
-        pageUrl: currentTabUrl,
-      });
-    });
-
-    row.appendChild(name);
-    row.appendChild(btn);
-    pdfList.appendChild(row);
-  });
 }
 
-downloadAllBtn.addEventListener('click', () => {
-  if (!currentPdfs.length) return;
-  currentPdfs.forEach((p) => {
+els.imageFilter.addEventListener('input', renderImages);
+els.pdfFilter.addEventListener('input', renderPdfs);
+els.imageList.addEventListener('change', updateButtons);
+els.pdfList.addEventListener('change', updateButtons);
+
+// ---------------------------------------------------------------
+// Lists
+// ---------------------------------------------------------------
+function renderImages() {
+  els.imgCount.textContent = String(images.length);
+  const q = els.imageFilter.value.trim().toLowerCase();
+  const list = images.filter((it) =>
+    !q || it.filename.toLowerCase().includes(q) || it.url.toLowerCase().includes(q)
+  );
+
+  if (!list.length) {
+    els.imageList.innerHTML = '<div class="empty">' +
+      (images.length ? 'Filter se kuch nahi mila.' : 'Koi image nahi mili.') + '</div>';
+  } else {
+    els.imageList.innerHTML = '';
+    list.forEach((it) => els.imageList.appendChild(makeRow(it, 'image')));
+  }
+  updateButtons();
+}
+
+function renderPdfs() {
+  els.pdfCount.textContent = String(pdfs.length);
+  const q = els.pdfFilter.value.trim().toLowerCase();
+  const list = pdfs.filter((it) =>
+    !q || it.filename.toLowerCase().includes(q) || it.url.toLowerCase().includes(q)
+  );
+
+  if (!list.length) {
+    els.pdfList.innerHTML = '<div class="empty">' +
+      (pdfs.length ? 'Filter se kuch nahi mila.' : 'Koi PDF nahi mili.') + '</div>';
+  } else {
+    els.pdfList.innerHTML = '';
+    list.forEach((it) => els.pdfList.appendChild(makeRow(it, 'pdf')));
+  }
+  updateButtons();
+}
+
+function makeRow(item, type) {
+  const row = document.createElement('div');
+  row.className = 'item';
+
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  check.className = 'check';
+  check.checked = true;
+  check._item = item;
+
+  const thumb = document.createElement('div');
+  thumb.className = 'thumb';
+  if (type === 'image') {
+    const im = document.createElement('img');
+    im.src = item.url;
+    im.referrerPolicy = 'no-referrer';
+    im.addEventListener('error', () => {
+      im.remove();
+      thumb.textContent = '🖼️';
+    });
+    thumb.appendChild(im);
+  } else {
+    thumb.textContent = '📄';
+  }
+
+  const mid = document.createElement('div');
+  mid.className = 'mid';
+
+  const name = document.createElement('div');
+  name.className = 'name';
+  name.textContent = item.filename;
+  name.title = item.url;
+
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const bits = [];
+  if (type === 'image' && item.naturalWidth) {
+    bits.push(item.naturalWidth + '×' + item.naturalHeight);
+  }
+  if (item.hidden) bits.push('hidden');
+  if (item.kind) bits.push(item.kind);
+  meta.textContent = bits.join(' · ');
+
+  mid.appendChild(name);
+  mid.appendChild(meta);
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'dl';
+  btn.textContent = 'Download';
+  btn.addEventListener('click', () => {
     chrome.runtime.sendMessage({
       action: 'download',
-      url: p.url,
-      filename: p.filename,
+      url: item.url,
+      filename: item.filename,
       pageUrl: currentTabUrl,
     });
   });
+
+  row.appendChild(check);
+  row.appendChild(thumb);
+  row.appendChild(mid);
+  row.appendChild(btn);
+  return row;
+}
+
+function updateButtons() {
+  const selI = els.imageList.querySelectorAll('input.check:checked').length;
+  const selP = els.pdfList.querySelectorAll('input.check:checked').length;
+  els.downloadSelectedImages.disabled = !(images.length && selI);
+  els.downloadSelectedPdfs.disabled = !(pdfs.length && selP);
+  els.downloadAllImages.disabled = !images.length;
+  els.downloadAllPdfs.disabled = !pdfs.length;
+}
+
+// ---------------------------------------------------------------
+// Download actions
+// ---------------------------------------------------------------
+function downloadItems(arr) {
+  arr.forEach((it) => {
+    chrome.runtime.sendMessage({
+      action: 'download',
+      url: it.url,
+      filename: it.filename,
+      pageUrl: currentTabUrl,
+    });
+  });
+}
+
+els.downloadAllImages.addEventListener('click', () => downloadItems(images));
+els.downloadAllPdfs.addEventListener('click', () => downloadItems(pdfs));
+
+els.downloadSelectedImages.addEventListener('click', () => {
+  els.imageList.querySelectorAll('input.check:checked').forEach((c) => {
+    if (c._item) downloadItems([c._item]);
+  });
 });
+els.downloadSelectedPdfs.addEventListener('click', () => {
+  els.pdfList.querySelectorAll('input.check:checked').forEach((c) => {
+    if (c._item) downloadItems([c._item]);
+  });
+});
+
+// ---------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------
+scan();
