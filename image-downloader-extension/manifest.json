@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Image & PDF Click Downloader",
+  "short_name": "Image Downloader",
+  "version": "1.1.0",
+  "description": "Kisi bhi image par click karein aur wo download ho jaye. Saath hi page par chhupe (hidden) PDF files bhi dhoondh kar download karein. Click any image to download it, and find/download hidden PDFs on a page.",
+  "permissions": ["downloads", "contextMenus", "storage", "notifications", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Image & PDF Click Downloader",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ]
+}
