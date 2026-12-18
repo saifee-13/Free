@@ -31,6 +31,11 @@ http.createServer((req, res) => {
   }
   if (p === '/') p = '/index.html';
 
+  if (p === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify({ ok: true, service: 'image-pdf-demo' }));
+  }
+
   const safe = path.normalize(p).replace(/^(\.\.[/\\])+/, '');
   const file = path.join(ROOT, safe);
   if (!file.startsWith(ROOT)) {
@@ -49,3 +54,10 @@ http.createServer((req, res) => {
 }).listen(PORT, HOST, () => {
   console.log('Demo server chal raha hai: http://' + HOST + ':' + PORT);
 });
+
+// Keep-alive: preview/sandbox ko "asleep" hone se bachane ke liye
+// har 15 second me khud ko chhota sa request bhejta hai.
+setInterval(() => {
+  const req = http.get({ host: '127.0.0.1', port: PORT, path: '/health' }, (r) => r.resume());
+  req.on('error', () => { /* ignore */ });
+}, 15000);

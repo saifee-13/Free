@@ -59,6 +59,10 @@
       <button class="btn" id="openPanel">Panel kholein</button>
     </main>
 
+    <script>
+      // Keep-alive: page khula hua hai to preview ko jaag rakhte hain
+      setInterval(() => { fetch('/health').catch(() => {}); }, 20000);
+    </script>
     <script src="bookmarklet.js"></script>
     <script>
       // Demo: image par click = download (extension jaisa)
