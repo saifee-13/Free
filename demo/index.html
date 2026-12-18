@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ur">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Image &amp; PDF Downloader — Live Demo</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; background: #f5f6f8; color: #111; }
+      header { background: #1a73e8; color: #fff; padding: 18px 22px; }
+      header h1 { margin: 0 0 4px; font-size: 20px; }
+      header p { margin: 0; opacity: .92; font-size: 13px; }
+      main { max-width: 900px; margin: 0 auto; padding: 20px; }
+      h2 { font-size: 15px; margin: 22px 0 10px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+      .card { background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; padding: 8px; }
+      .card img { width: 100%; height: 140px; object-fit: cover; border-radius: 5px; cursor: pointer; display: block; background: #eee; }
+      .card .cap { font-size: 11px; color: #777; margin-top: 6px; }
+      .note { background: #fff8e1; border: 1px solid #ffe082; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+      a.dl { color: #1a73e8; }
+      #hidden-pdfs { display: none; }
+      .btn { display: inline-block; margin-top: 8px; padding: 8px 12px; background: #1a73e8; color: #fff; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>🖼️📄 Image &amp; PDF Downloader — Live Demo</h1>
+      <p>Ye ek sample webpage hai. Neeche panel khud khul jayega — images aur (chhupe) PDFs dono dhoondhega.</p>
+    </header>
+
+    <main>
+      <div class="note">
+        💡 <strong>Image par click karein</strong> — download ho jayegi.
+        Panel ke <strong>📄 PDFs</strong> tab me chhupe PDFs bhi dikhenge (hidden badge ke saath).
+      </div>
+
+      <h2>🖼️ Images</h2>
+      <div class="grid" id="grid">
+        <div class="card"><img src="https://picsum.photos/seed/alpha/400/300" alt="alpha" /><div class="cap">alpha</div></div>
+        <div class="card"><img src="https://picsum.photos/seed/beta/400/300" alt="beta" /><div class="cap">beta</div></div>
+        <div class="card"><img src="https://picsum.photos/seed/gamma/400/300" alt="gamma" /><div class="cap">gamma</div></div>
+        <div class="card"><img src="https://picsum.photos/seed/delta/400/300" alt="delta" /><div class="cap">delta</div></div>
+        <div class="card"><img src="https://picsum.photos/seed/epsilon/400/300" alt="epsilon" /><div class="cap">epsilon</div></div>
+        <div class="card"><img src="https://picsum.photos/seed/zeta/400/300" alt="zeta" /><div class="cap">zeta</div></div>
+      </div>
+
+      <h2>📄 PDFs (visible)</h2>
+      <p>
+        <a class="dl" href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf">dummy.pdf</a> ·
+        <a class="dl" href="https://www.gnu.org/licenses/gpl-3.0.pdf">gpl-3.0.pdf</a>
+      </p>
+
+      <h2>🕳️ Chhupe (hidden) PDFs</h2>
+      <p>Neeche wale links page par nazar nahi aate, magar panel unay bhi dhoondh leta hai:</p>
+      <div id="hidden-pdfs">
+        <a href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf">hidden-1.pdf</a>
+        <a href="https://www.gnu.org/licenses/gpl-3.0.pdf">hidden-2.pdf</a>
+      </div>
+
+      <button class="btn" id="openPanel">Panel kholein</button>
+    </main>
+
+    <script src="bookmarklet.js"></script>
+    <script>
+      // Demo: image par click = download (extension jaisa)
+      document.querySelectorAll('#grid img').forEach(function (img) {
+        img.addEventListener('click', function () {
+          var a = document.createElement('a');
+          a.href = img.currentSrc || img.src;
+          a.download = (img.alt || 'image') + '.jpg';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        });
+      });
+      document.getElementById('openPanel').addEventListener('click', function () {
+        if (window.ICDBookmarklet) window.ICDBookmarklet.open();
+      });
+    </script>
+  </body>
+</html>
