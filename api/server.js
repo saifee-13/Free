@@ -29,6 +29,9 @@ function fetchPage(url, redirectsLeft = 5) {
     }
 
     const lib = u.protocol === 'http:' ? http : https;
+    // Sandbox/egress proxy apna TLS certificate use karta hai; us environment
+    // me API_INSECURE_TLS=1 set kar ke verification band kiya ja sakta hai.
+    const tlsOpts = process.env.API_INSECURE_TLS === '1' ? { rejectUnauthorized: false } : {};
     const req = lib.get(
       u,
       {
@@ -37,6 +40,7 @@ function fetchPage(url, redirectsLeft = 5) {
           Accept: 'text/html,application/xhtml+xml',
         },
         timeout: 15000,
+        ...tlsOpts,
       },
       (res) => {
         const code = res.statusCode || 0;
